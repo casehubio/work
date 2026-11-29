@@ -23,12 +23,7 @@
 
 ## Git Discipline
 
-Two git repositories are active in every session: a **workspace** (methodology artifacts: handover, specs, plans, ADRs — blog is not staged here, goes directly to destination via blog-routing.yaml) and the **project repo** (source code).
-
-Before any git operation, run `git rev-parse --show-toplevel` to confirm which repo is currently active. Do not assume — the session may have opened in either. cd to the correct repo before staging:
-- Source code commits → project repo
-- Methodology artifacts → workspace
-
+Workspace state lives in `.notes/` (orphan `notes` branch). Code lives on `main` or feature branches. They never interact.
 
 ## Rules
 
