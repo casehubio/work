@@ -20,9 +20,12 @@ class WorkItemCloneTest {
     @Inject
     io.casehub.work.test.MutableCurrentPrincipal principal;
 
+    @Inject
+    io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
+
     @BeforeEach
     void setUpGroups() {
-        principal.setGroups(java.util.Set.of("team-a"));
+        groupMembership.addMember("team-a", "test-user");
     }
 
     @Test

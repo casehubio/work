@@ -34,11 +34,15 @@ class WorkItemSchemaValidationTest {
             "{\"type\":\"object\",\"required\":[\"requestor\"]," +
             "\"properties\":{\"requestor\":{\"type\":\"string\"}},\"additionalProperties\":false}";
 
+    @Inject
+    io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
+
     @BeforeEach
     @Transactional
     void clearTemplates() {
         em.createQuery("DELETE FROM WorkItemTemplate").executeUpdate();
-        principal.setGroups(java.util.Set.of("ops", "reviewers"));
+        groupMembership.addMember("ops", "test-user");
+        groupMembership.addMember("reviewers", "test-user");
     }
 
     // ── outputDataSchema (resolution validation) ─────────────────────────────

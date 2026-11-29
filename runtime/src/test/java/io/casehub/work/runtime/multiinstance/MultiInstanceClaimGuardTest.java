@@ -37,11 +37,15 @@ class MultiInstanceClaimGuardTest {
     @Inject
     io.casehub.work.test.MutableCurrentPrincipal mutablePrincipal;
 
+    @Inject
+    io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
+
     @BeforeEach
     @Transactional
     void clearTemplates() {
         em.createQuery("DELETE FROM WorkItemTemplate").executeUpdate();
-        mutablePrincipal.setGroups(java.util.Set.of("reviewers"));
+        groupMembership.addMember("reviewers", "alice");
+        groupMembership.addMember("reviewers", "bob");
     }
 
     private UUID createGroupAndGetParentId(final boolean allowSameAssignee) {

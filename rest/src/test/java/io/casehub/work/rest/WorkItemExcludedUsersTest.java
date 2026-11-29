@@ -28,11 +28,18 @@ class WorkItemExcludedUsersTest {
     @Inject
     MutableCurrentPrincipal principal;
 
+    @Inject
+    io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
+
     @BeforeEach
     @Transactional
     void clearTemplates() {
         em.createQuery("DELETE FROM WorkItemTemplate").executeUpdate();
-        principal.setGroups(java.util.Set.of("reviewers", "ops"));
+        groupMembership.addMember("reviewers", "test-user");
+        groupMembership.addMember("ops", "test-user");
+        groupMembership.addMember("ops", "alice");
+        groupMembership.addMember("ops", "bob");
+        groupMembership.addMember("ops", "carol");
     }
 
     // ── Template CRUD + snapshot ────────────────────────────────────────────

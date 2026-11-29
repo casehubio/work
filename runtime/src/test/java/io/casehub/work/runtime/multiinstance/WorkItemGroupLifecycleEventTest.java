@@ -49,10 +49,17 @@ class WorkItemGroupLifecycleEventTest {
     @Inject
     io.casehub.work.test.MutableCurrentPrincipal mutablePrincipal;
 
+    @Inject
+    io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
+
     @BeforeEach
     void clearCapture() {
         capture.clear();
-        mutablePrincipal.setGroups(java.util.Set.of("g"));
+        groupMembership.addMember("g", "a");
+        groupMembership.addMember("g", "b");
+        groupMembership.addMember("g", "c");
+        groupMembership.addMember("g", "alice");
+        groupMembership.addMember("g", "bob");
     }
 
     @Test

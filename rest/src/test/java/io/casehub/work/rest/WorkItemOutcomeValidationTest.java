@@ -33,13 +33,17 @@ class WorkItemOutcomeValidationTest {
     @Inject
     MutableCurrentPrincipal principal;
 
+    @Inject
+    io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
+
     @BeforeEach
     @Transactional
     void clearTemplates() {
         em.createQuery("DELETE FROM AuditEntry").executeUpdate();
         em.createQuery("DELETE FROM WorkItemEntity").executeUpdate();
         em.createQuery("DELETE FROM WorkItemTemplate").executeUpdate();
-        principal.setGroups(java.util.Set.of("reviewers", "ops"));
+        groupMembership.addMember("reviewers", "test-user");
+        groupMembership.addMember("ops", "test-user");
     }
 
     /** Create a template with outcomes, instantiate, claim, start — returns the workItem id. */

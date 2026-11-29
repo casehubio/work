@@ -27,6 +27,10 @@ public class MutablePrincipalResetCallback implements QuarkusTestBeforeEachCallb
             if (handle.isAvailable()) {
                 handle.get().reset();
             }
+            var groupHandle = container.instance(io.casehub.work.test.MutableGroupMembershipProvider.class);
+            if (groupHandle.isAvailable()) {
+                groupHandle.get().reset();
+            }
         }
     }
 }

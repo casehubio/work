@@ -43,11 +43,16 @@ class MultiInstanceCoordinatorTest {
     @Inject
     io.casehub.work.test.MutableCurrentPrincipal mutablePrincipal;
 
+    @Inject
+    io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
+
     @BeforeEach
     @Transactional
     void clearTemplates() {
         em.createQuery("DELETE FROM WorkItemTemplate").executeUpdate();
-        mutablePrincipal.setGroups(java.util.Set.of("testers"));
+        groupMembership.addMember("testers", "alice");
+        groupMembership.addMember("testers", "bob");
+        groupMembership.addMember("testers", "charlie");
     }
 
     private UUID createGroupAndGetParentId(int instanceCount, int requiredCount) {

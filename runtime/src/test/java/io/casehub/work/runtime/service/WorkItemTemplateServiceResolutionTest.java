@@ -3,27 +3,19 @@ package io.casehub.work.runtime.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.casehub.platform.api.identity.GroupMember;
-import io.casehub.platform.api.identity.GroupMembershipProvider;
 import io.casehub.work.api.WorkItemCreateRequest;
 import io.casehub.work.runtime.model.AuditEntry;
 import io.casehub.work.runtime.model.WorkItemEntity;
 import io.casehub.work.runtime.model.WorkItemTemplate;
 import io.casehub.work.runtime.repository.AuditEntryStore;
 import io.quarkus.test.junit.QuarkusTest;
-import jakarta.annotation.Priority;
 import jakarta.persistence.EntityManager;
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -44,40 +36,13 @@ class WorkItemTemplateServiceResolutionTest {
     @Inject
     EntityManager em;
 
-    /**
-     * Configurable @Alternative GroupMembershipProvider for tests.
-     * Takes priority over NoOpGroupMembershipProvider @DefaultBean.
-     */
-    @Alternative
-    @Priority(1)
-    @ApplicationScoped
-    public static class TestGroupMembershipProvider implements GroupMembershipProvider {
-        private static final Map<String, Set<GroupMember>> GROUPS = new java.util.concurrent.ConcurrentHashMap<>();
-
-        public static void configure(String group, Set<GroupMember> members) {
-            GROUPS.put(group, members);
-        }
-
-        public static void reset() {
-            GROUPS.clear();
-        }
-
-        @Override
-        public Set<GroupMember> membersOf(String groupName, String tenancyId) {
-            return GROUPS.getOrDefault(groupName, Set.of());
-        }
-    }
+    @Inject
+    io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
 
     @BeforeEach
     @Transactional
     void clearTemplates() {
         em.createQuery("DELETE FROM WorkItemTemplate").executeUpdate();
-        TestGroupMembershipProvider.reset();
-    }
-
-    @AfterEach
-    void resetGroups() {
-        TestGroupMembershipProvider.reset();
     }
 
     // ── findByName ────────────────────────────────────────────────────────────
@@ -178,8 +143,7 @@ class WorkItemTemplateServiceResolutionTest {
 
     @Test
     void instantiate_excludedGroups_expandedIntoExcludedUsers() {
-        TestGroupMembershipProvider.configure("legal-team",
-                Set.of(new GroupMember("alice", "Alice")));
+        groupMembership.addMember("legal-team", "alice");
 
         final WorkItemTemplate t = persistWith("Contract Review", tmpl -> {
             tmpl.excludedGroups = "legal-team";
@@ -196,8 +160,7 @@ class WorkItemTemplateServiceResolutionTest {
 
     @Test
     void instantiate_excludedGroups_mergedWithExcludedUsers() {
-        TestGroupMembershipProvider.configure("finance-team",
-                Set.of(new GroupMember("bob", "Bob")));
+        groupMembership.addMember("finance-team", "bob");
 
         final WorkItemTemplate t = persistWith("Budget Approval", tmpl -> {
             tmpl.excludedUsers = "carol";
@@ -232,8 +195,8 @@ class WorkItemTemplateServiceResolutionTest {
 
     @Test
     void createFromTemplate_excludedGroups_producesAuditDetail() {
-        TestGroupMembershipProvider.configure("audit-test-group",
-                Set.of(new GroupMember("user-x", "User X"), new GroupMember("user-y", "User Y")));
+        groupMembership.addMember("audit-test-group", "user-x");
+        groupMembership.addMember("audit-test-group", "user-y");
 
         final WorkItemTemplate t = persistWith("Audit Test Template", tmpl -> {
             tmpl.excludedGroups = "audit-test-group";

@@ -44,6 +44,7 @@ class WorkCloudEventRoundTripTest {
     @Inject Event<CloudEvent> cloudEventBus;
     @Inject EntityManager em;
     @Inject io.casehub.work.test.MutableCurrentPrincipal mutablePrincipal;
+    @Inject io.casehub.work.test.MutableGroupMembershipProvider groupMembership;
 
     private UUID templateId;
 
@@ -51,7 +52,7 @@ class WorkCloudEventRoundTripTest {
     @Transactional
     void setUp() {
         cloudEventCapture.clear();
-        mutablePrincipal.setGroups(java.util.Set.of("test-group"));
+        groupMembership.addMember("test-group", "test-actor");
         em.createQuery("DELETE FROM WorkItemTemplate").executeUpdate();
         em.createQuery("DELETE FROM WorkItemEntity").executeUpdate();
 
