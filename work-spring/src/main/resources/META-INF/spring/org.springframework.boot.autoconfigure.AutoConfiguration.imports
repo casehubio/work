@@ -1,0 +1,2 @@
+io.casehub.work.runtime.service.spring.RuntimeAutoConfiguration
+io.casehub.work.spring.WorkItemApiAutoConfiguration
