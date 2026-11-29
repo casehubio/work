@@ -1,6 +1,7 @@
 package io.casehub.work.runtime.service;
 
 import io.casehub.platform.api.identity.CurrentPrincipal;
+import io.casehub.platform.api.identity.GroupMembershipProvider;
 import io.casehub.platform.api.path.Path;
 import io.casehub.platform.api.preferences.PreferenceProvider;
 import io.casehub.platform.api.preferences.Preferences;
@@ -84,6 +85,9 @@ public class WorkItemService implements WorkItemOperations {
     TenantContextRunner tenantContextRunner;
     @Inject
     CurrentPrincipal currentPrincipal;
+    @Inject
+    GroupMembershipProvider groupMembershipProvider;
+
 
     @Inject
     WorkItemOperations self;
@@ -984,7 +988,7 @@ public class WorkItemService implements WorkItemOperations {
             }
         }
         if (hasCandidateGroups) {
-            final java.util.Set<String> claimantGroups = currentPrincipal.groups();
+            final java.util.List<String> claimantGroups = groupMembershipProvider.groupsOf(claimantId, item.tenancyId());
             if (claimantGroups != null) {
                 for (final String group : item.candidateGroups().split(",")) {
                     if (claimantGroups.contains(group.trim())) {

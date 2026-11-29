@@ -265,6 +265,7 @@ class WorkItemServiceTest {
     private TestWorkItemRepo repo;
     private TestAuditRepo auditStore;
     private CurrentPrincipal currentPrincipal;
+    private io.casehub.platform.api.identity.GroupMembershipProvider groupMembershipProvider;
     private WorkItemService service;
 
     @BeforeEach
@@ -273,6 +274,8 @@ class WorkItemServiceTest {
         auditStore = new TestAuditRepo();
         currentPrincipal = mock(CurrentPrincipal.class);
         when(currentPrincipal.groups()).thenReturn(Set.of());
+        groupMembershipProvider = mock(io.casehub.platform.api.identity.GroupMembershipProvider.class);
+        when(groupMembershipProvider.groupsOf(any(), any())).thenReturn(List.of());
         final io.casehub.platform.api.routing.StrategyResolver assignmentResolver =
                 org.mockito.Mockito.mock(io.casehub.platform.api.routing.StrategyResolver.class);
         final io.casehub.work.api.spi.WorkerSelectionStrategy noOpStrategy =
@@ -305,8 +308,10 @@ class WorkItemServiceTest {
                 mock(WorkItemTimerService.class));
         // Empty preferences → DeclineTarget.POOL by default
         service.preferenceProvider = scope -> new MapPreferences(Map.of());
-        // Wire CurrentPrincipal — @Inject field, used for candidateGroups check
+        // Wire CurrentPrincipal — @Inject field
         service.currentPrincipal = currentPrincipal;
+        // Wire GroupMembershipProvider — @Inject field, used for candidateGroups check
+        service.groupMembershipProvider = groupMembershipProvider;
         // Wire OutcomeValidator — @Inject field, not in constructor
         service.outcomeValidator = new OutcomeValidator(
                 new DefaultExpressionEngineRegistry(List.of(new JexlExpressionEngine())));
@@ -477,7 +482,7 @@ class WorkItemServiceTest {
 
     @Test
     void claim_R3_candidateGroupMember_allowed() {
-        when(currentPrincipal.groups()).thenReturn(Set.of("team-a", "team-c"));
+        when(groupMembershipProvider.groupsOf(eq("dave"), any())).thenReturn(List.of("team-a", "team-c"));
 
         WorkItemCreateRequest req = WorkItemCreateRequest.builder()
                                                          .title("Candidate groups item")
@@ -493,7 +498,7 @@ class WorkItemServiceTest {
 
     @Test
     void claim_R4_nonCandidateGroupMember_rejected() {
-        when(currentPrincipal.groups()).thenReturn(Set.of("team-c"));
+        when(groupMembershipProvider.groupsOf(eq("dave"), any())).thenReturn(List.of("team-c"));
 
         WorkItemCreateRequest req = WorkItemCreateRequest.builder()
                                                          .title("Candidate groups item")
@@ -539,7 +544,7 @@ class WorkItemServiceTest {
 
     @Test
     void claim_R7_groupFallback_allowedWhenNotInUsers() {
-        when(currentPrincipal.groups()).thenReturn(Set.of("team-a"));
+        when(groupMembershipProvider.groupsOf(eq("dave"), any())).thenReturn(List.of("team-a"));
 
         WorkItemCreateRequest req = WorkItemCreateRequest.builder()
                                                          .title("Both candidates")

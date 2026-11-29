@@ -12,21 +12,13 @@ import io.casehub.platform.api.identity.TenancyConstants;
 /**
  * Permissive {@link CurrentPrincipal} for example scenarios.
  *
- * <p>All scenario actors are members of every candidate group so that
- * {@code checkCandidateEligibility} in {@code WorkItemService.claim()}
- * never rejects a claim on group-membership grounds. Priority 300 beats
- * {@code TenantScopedPrincipal} (150) and {@code MutableCurrentPrincipal} (200).
+ * <p>Priority 300 beats {@code TenantScopedPrincipal} (150) and
+ * {@code MutableCurrentPrincipal} (200).
  */
 @RequestScoped
 @Alternative
 @Priority(300)
 public class ExampleCurrentPrincipal implements CurrentPrincipal {
-
-    private static final Set<String> ALL_GROUPS = Set.of(
-            "finance-team", "compliance-team", "credit-team",
-            "surveyor-team", "underwriting-team", "content-moderators",
-            "legal-team", "doc-reviewers", "clinic-reception", "clinic-admin",
-            "approvers", "reviewers", "legal-reviewer");
 
     @Override
     public String actorId() {
@@ -35,7 +27,7 @@ public class ExampleCurrentPrincipal implements CurrentPrincipal {
 
     @Override
     public Set<String> groups() {
-        return ALL_GROUPS;
+        return Set.of();
     }
 
     @Override
