@@ -43,6 +43,8 @@ class WorkItemOutcomeValidationTest {
         em.createQuery("DELETE FROM WorkItemEntity").executeUpdate();
         em.createQuery("DELETE FROM WorkItemTemplate").executeUpdate();
         groupMembership.addMember("reviewers", "test-user");
+        groupMembership.addMember("reviewers", "alice");
+        groupMembership.addMember("reviewers", "bob");
         groupMembership.addMember("ops", "test-user");
     }
 
