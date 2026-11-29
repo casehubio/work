@@ -14,7 +14,8 @@ import io.casehub.platform.api.identity.GroupMembershipProvider;
 /**
  * Maps example scenario actors to their candidate groups so that
  * {@code checkCandidateEligibility} in {@code WorkItemService.claim()}
- * resolves the claimant's groups correctly.
+ * resolves the claimant's groups correctly, and {@code TemplateExpander}
+ * resolves {@code excludedGroups} via {@code membersOf}.
  */
 @ApplicationScoped
 @Alternative
@@ -34,11 +35,23 @@ public class ExampleGroupMembershipProvider implements GroupMembershipProvider {
             Map.entry("clinic-admin", List.of("clinic-reception", "clinic-admin")),
             Map.entry("reviewer-alice", List.of("doc-reviewers", "reviewers")),
             Map.entry("reviewer-bob", List.of("doc-reviewers", "reviewers"))
-    );
+                                                                               );
+
+    private static final Map<String, Set<GroupMember>> GROUP_MEMBERS;
+
+    static {
+        Map<String, Set<GroupMember>> reverse = new java.util.HashMap<>();
+        ACTOR_GROUPS.forEach((actor, groups) ->
+                                     groups.forEach(group ->
+                                                            reverse.computeIfAbsent(group, k -> new java.util.HashSet<>())
+                                                                   .add(new GroupMember(actor, actor))));
+        GROUP_MEMBERS = Map.copyOf(reverse.entrySet().stream()
+                                          .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> Set.copyOf(e.getValue()))));
+    }
 
     @Override
     public Set<GroupMember> membersOf(String groupName, String tenancyId) {
-        return Set.of();
+        return GROUP_MEMBERS.getOrDefault(groupName, Set.of());
     }
 
     @Override
