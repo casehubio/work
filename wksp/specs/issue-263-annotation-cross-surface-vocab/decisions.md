@@ -47,27 +47,21 @@
 **Depends on:** D1 (annotation extraction wiring)
 **Status:** captured
 
-## D4: Plugin YAML annotation scope — extract once + AnnotationMap.forStepRange()
+## D4: Annotation extraction strategy — extractSection() + per-section extraction (revised after review)
 
-**Choice:** Full-document extraction + index remapping via a new AnnotationMap.forStepRange(offset, count) method.
+**Choice:** New `AnnotationExtractor.extractSection(String sectionText)` method that enters step mode immediately. Per-section extraction for multi-section documents.
 
-GoalYamlParser: full-document extraction works directly — one step list (achieve), no index mismatch. Document-level annotations = goal metadata (#@cost, #@effect). Step-level annotations = achieve step decorators (#@timeout, #@retry).
+GoalYamlParser: two-pass extraction. `extract(rawText)` for document-level goal annotations (#@cost, #@goal, etc.). Extract achieve section raw text via line scanning, `extractSection(achieveText)` for step-level annotations with indices starting from 0.
 
-PluginParser: full-document extraction via AnnotationExtractor.extract(rawText) once. Then for each section (actual-state, provision, deprovision, suspend, resume), create a remapped sub-map using annotationMap.forStepRange(sectionOffset, stepCount). The forStepRange method returns a new AnnotationMap with hierarchical keys remapped to start from 0:
-- Global key "2" with offset 2 → "0"
-- Global key "2.0" → "0.0"
-- Global key "3.1.0" → "1.1.0"
-Pass each sub-map to Walker.resolve(steps, registry, subMap).
-
-Platform change: add forStepRange(int offset, int count) to AnnotationMap record. Small, reusable — benefits any future multi-section YAML surface.
+PluginParser: `extract(rawText)` for document-level plugin annotations. Per step-containing section: extract section raw text via line scanning, `extractSection(sectionText)` for step annotations per section. Each section gets independent extraction with indices starting from 0.
 
 **Alternatives:**
-- Raw text splitting — split YAML by section before AnnotationExtractor. Requires a pre-Jackson text scanner to find section boundaries by indentation. Fragile, writes a partial YAML parser, duplicates work. PluginParser knows section boundaries from Jackson, but by then raw text is consumed.
-- Full-document extraction without remapping — AnnotationExtractor assigns step indices globally, Walker expects per-section indices starting from 0. Index mismatch causes wrong annotations on wrong steps. Does not work.
-- Walker offset parameter — Walker.resolve takes a startIndex. Exposes an internal concern of Walker's indexing. Less reusable than AnnotationMap.forStepRange.
-**Rationale:** One extraction pass, no raw text parsing complexity. The index mismatch is a data problem (AnnotationMap keys don't match Walker indices), so the fix belongs on the data type (AnnotationMap.forStepRange). The platform change is small (one method on a record) and reusable.
-**Trade-offs:** Small platform change required — but AnnotationMap is already in platform, and forStepRange is a natural operation on the type.
-**Sources:** PluginParser.java:131-177 (parseSteps per section), AnnotationExtractor.java:15 (extract), AnnotationMap.java:8-10 (record with stepAnnotations map), Walker.java:102-138 (step index loop)
-**Exploration:** deep-analysis
+- Full-document extraction + forStepRange() index remapping — INVALIDATED by review. AnnotationExtractor hardcodes `steps:` as step-mode trigger (goal YAML uses `achieve:`), and `inSteps` never exits (multi-section indices are hierarchical and entangled). Index remapping assumes flat sequential indices that don't exist.
+- Section-aware AnnotationExtractor — make extract() learn about multiple section types. Complex, couples extractor to document schemas.
+- Post-parse annotation attachment — attach annotations during Jackson parsing phase. Architecturally cleanest but highest change — fundamental redesign of annotation pipeline.
+**Rationale:** Per-section extraction keeps the existing `extract()` behavior for playbooks. `extractSection()` is a simple, additive platform method for callers that know their text fragment contains steps. Line scanning for section boundaries is straightforward for documents with known fixed structures (goal YAML, plugin YAML).
+**Trade-offs:** Callers must split raw YAML by section via line scanning. Acceptable — both GoalYamlParser and PluginParser have known, fixed document structures.
+**Sources:** AnnotationExtractor.java:46-51 (inSteps trigger on steps:/---), AnnotationExtractor.java:74-76 (!inSteps flush path), GoalYamlParser.java (achieve: not recognized), PluginParser.java (multi-section entanglement), Design review R1-02/R1-03/R1-15
+**Exploration:** deep-analysis (revised after adversarial review)
 **Depends on:** D1 (annotation extraction wiring)
-**Status:** captured
+**Status:** revised
