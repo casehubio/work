@@ -277,7 +277,7 @@ git add platform-signing/src/test/java/io/casehub/platform/signing/lifecycle/Cer
 
 **Interfaces:**
 - Consumes: `SignatureTokenProvider` from Task 1
-- Produces: `Pkcs11TokenProvider` — `@Alternative @Priority(1)` CDI bean
+- Produces: `Pkcs11TokenProvider` — `@Alternative @Priority(APPLICATION+1)` CDI bean
   implementing `SignatureTokenProvider` via DSS `Pkcs11SignatureToken`
 
 - [ ] **Step 1: Create module POM**
@@ -392,7 +392,7 @@ import java.util.Optional;
 @ConfigMapping(prefix = "casehub.signing.pkcs11")
 public interface Pkcs11SigningConfig {
 
-    String libraryPath();
+    Optional<String> libraryPath();
 
     @WithDefault("0")
     int slot();
@@ -612,7 +612,7 @@ public class Pkcs11TokenProvider implements SignatureTokenProvider {
 
     @Inject
     Pkcs11TokenProvider(Pkcs11SigningConfig config) {
-        this(config.libraryPath(),
+        this(config.libraryPath().orElse(null),
              config.slot(),
              config.pin().orElse(null),
              config.certChainPath().orElse(null),
