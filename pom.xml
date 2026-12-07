@@ -58,6 +58,7 @@ CaseHub platform module — human-scale WorkItem lifecycle management with optio
     <module>progress-deployment</module>
     <module>progress-memory</module>
     <module>annotations</module>
+    <module>desiredstate-adapter</module>
     <!-- module>work-spring</module --><!-- blocked: SlaAdminCore not extracted to -core module -->
     <module>spring-integration-test</module>
 
