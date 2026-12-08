@@ -87,9 +87,13 @@ class WorkCloudEventRoundTripTest {
 
         cloudEventBus.fireAsync(requestedEvent);
 
-        Thread.sleep(2000);
-
-        final WorkItem workItem = workItemService.findByCallerRef(ceId).orElseThrow();
+        WorkItem workItem = null;
+        for (int i = 0; i < 80; i++) {
+            workItem = workItemService.findByCallerRef(ceId).orElse(null);
+            if (workItem != null) break;
+            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        }
+        assertThat(workItem).as("WorkItem should be created from CloudEvent").isNotNull();
         assertThat(workItem.callerRef()).isEqualTo(ceId);
         assertThat(workItem.payload()).isEqualTo(payload);
         assertThat(workItem.createdBy()).isEqualTo("cloudevent:" + source);
@@ -101,10 +105,13 @@ class WorkCloudEventRoundTripTest {
         workItemService.start(workItem.id(), "test-actor");
         workItemService.complete(workItem.id(), "test-actor", null, null);
 
-        Thread.sleep(2000);
-
-        final List<CloudEvent> completedEvents = cloudEventCapture.ofTypeAndSubject(
-                WorkCloudEventTypes.COMPLETED, workItem.id().toString());
+        List<CloudEvent> completedEvents = List.of();
+        for (int i = 0; i < 80; i++) {
+            completedEvents = cloudEventCapture.ofTypeAndSubject(
+                    WorkCloudEventTypes.COMPLETED, workItem.id().toString());
+            if (!completedEvents.isEmpty()) break;
+            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        }
         assertThat(completedEvents).hasSize(1);
         final CloudEvent completedEvent = completedEvents.get(0);
         assertThat(completedEvent.getId()).isNotNull();
@@ -129,14 +136,21 @@ class WorkCloudEventRoundTripTest {
 
         cloudEventBus.fireAsync(event);
 
-        Thread.sleep(2000);
-
+        for (int i = 0; i < 80; i++) {
+            if (workItemService.findByCallerRef(ceId).isPresent()) break;
+            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        }
         assertThat(workItemService.findByCallerRef(ceId)).isPresent();
+
+        final long countBefore = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
 
         cloudEventBus.fireAsync(event);
 
-        Thread.sleep(1000);
-
+        for (int i = 0; i < 40; i++) {
+            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        }
+        final long countAfter = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
+        assertThat(countAfter).isEqualTo(countBefore);
         assertThat(workItemService.findByCallerRef(ceId)).isPresent();
     }
 }

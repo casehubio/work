@@ -219,16 +219,15 @@ class HumanTaskIntegrationTest {
                 }, __ -> {
                 });
 
-        // Give it a moment to create the WorkItem
-        try {
-            Thread.sleep(200);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        // Poll until the WorkItem appears (async workflow creates it)
+        List<WorkItemEntity> after = List.of();
+        long deadline = System.currentTimeMillis() + 4000;
+        while (System.currentTimeMillis() < deadline) {
+            after = em.createQuery("FROM WorkItemEntity", WorkItemEntity.class).getResultList();
+            if (after.size() > before.size()) break;
+            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
         }
 
-        List<WorkItemEntity> after = em.createQuery("FROM WorkItemEntity", WorkItemEntity.class).getResultList();
-
-        // A WorkItem should have been created by the workflow
         assertThat(after.size()).isGreaterThan(before.size());
         WorkItemEntity wi = after.stream()
                                  .filter(w -> "legal-team".equals(w.candidateGroups))

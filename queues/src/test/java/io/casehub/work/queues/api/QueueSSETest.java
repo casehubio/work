@@ -42,8 +42,9 @@ class QueueSSETest {
     void queueSse_happyPath_addedEventAppearsWhenWorkItemEntersQueue() throws Exception {
         final String queueId = createQueue("SSE Event Queue", "priority/**");
 
-        final List<String>   dataLines = new CopyOnWriteArrayList<>();
-        final CountDownLatch latch     = new CountDownLatch(1);
+        final List<String>   dataLines  = new CopyOnWriteArrayList<>();
+        final CountDownLatch latch      = new CountDownLatch(1);
+        final CountDownLatch connected  = new CountDownLatch(1);
 
         final Thread sseThread = Thread.ofVirtual().start(() -> {
             try {
@@ -51,17 +52,20 @@ class QueueSSETest {
                 final HttpRequest req = HttpRequest.newBuilder()
                                                    .uri(baseUri.resolve("api/work/queues/stream-queue-events/" + queueId))
                                                    .header("Accept", "text/event-stream").build();
-                client.send(req, HttpResponse.BodyHandlers.ofLines())
-                      .body()
-                      .filter(l -> l.startsWith("data:"))
-                      .peek(dataLines::add)
-                      .findFirst()
-                      .ifPresent(l -> latch.countDown());
+                HttpResponse<java.util.stream.Stream<String>> resp =
+                    client.send(req, HttpResponse.BodyHandlers.ofLines());
+                connected.countDown();
+                resp.body()
+                    .filter(l -> l.startsWith("data:"))
+                    .peek(dataLines::add)
+                    .findFirst()
+                    .ifPresent(l -> latch.countDown());
             } catch (Exception ignored) {
             }
         });
 
-        Thread.sleep(400);
+        assertThat(connected.await(4, TimeUnit.SECONDS))
+                .as("SSE connection should be established").isTrue();
 
         given().contentType(ContentType.JSON)
                .body("{\"title\":\"SSE test item\",\"createdBy\":\"test\",\"priority\":\"HIGH\"}")

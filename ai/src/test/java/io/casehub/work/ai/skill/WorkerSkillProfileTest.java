@@ -27,12 +27,11 @@ class WorkerSkillProfileTest {
     }
 
     @Test
-    void preUpdate_updatesUpdatedAt() throws InterruptedException {
+    void preUpdate_updatesUpdatedAt() {
         final var p = new WorkerSkillProfile();
         p.workerId = "carol";
         p.onPrePersist();
         final Instant before = p.updatedAt;
-        Thread.sleep(2);
         p.onPreUpdate();
         assertThat(p.updatedAt).isAfterOrEqualTo(before);
     }
