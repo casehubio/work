@@ -2,10 +2,11 @@ package io.casehub.work.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import io.casehub.work.api.WorkItem;
 import io.casehub.work.runtime.model.WorkItemEntity;
@@ -210,7 +211,7 @@ class HumanTaskIntegrationTest {
     // -- WorkItemsFlow DSL integration test --
 
     @Test
-    void workItemsDslFlow_createsWorkItemAndSuspends() {
+    void workItemsDslFlow_createsWorkItemAndSuspends() throws InterruptedException {
         List<WorkItemEntity> before = em.createQuery("FROM WorkItemEntity", WorkItemEntity.class).getResultList();
 
         // Start the workflow asynchronously — it suspends on the WorkItem creation
@@ -221,11 +222,10 @@ class HumanTaskIntegrationTest {
 
         // Poll until the WorkItem appears (async workflow creates it)
         List<WorkItemEntity> after = List.of();
-        long deadline = System.currentTimeMillis() + 4000;
-        while (System.currentTimeMillis() < deadline) {
+        for (int i = 0; i < 80; i++) {
             after = em.createQuery("FROM WorkItemEntity", WorkItemEntity.class).getResultList();
             if (after.size() > before.size()) break;
-            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+            new CountDownLatch(1).await(50, TimeUnit.MILLISECONDS);
         }
 
         assertThat(after.size()).isGreaterThan(before.size());
