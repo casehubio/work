@@ -3,9 +3,8 @@ package io.casehub.work.runtime.event;
 import io.casehub.work.api.WorkCloudEventTypes;
 import io.casehub.work.api.WorkItem;
 import io.casehub.work.api.WorkItemPriority;
-import io.casehub.work.runtime.model.WorkItemEntity;
-import io.casehub.work.runtime.model.WorkItemTemplate;
 import io.casehub.work.api.spi.WorkItemStore;
+import io.casehub.work.runtime.model.WorkItemTemplate;
 import io.casehub.work.runtime.repository.WorkItemTemplateStore;
 import io.casehub.work.runtime.service.WorkItemService;
 import io.cloudevents.CloudEvent;
@@ -15,12 +14,13 @@ import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.time.Duration;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,7 +70,7 @@ class WorkCloudEventRoundTripTest {
     }
 
     @Test
-    void roundTrip_cloudEventToWorkItemToCloudEvent() throws InterruptedException {
+    void roundTrip_cloudEventToWorkItemToCloudEvent() {
         final String ceId    = UUID.randomUUID().toString();
         final String source  = "/workflows/test-approval";
         final String payload = "{\"amount\":500,\"currency\":\"USD\"}";
@@ -87,13 +87,10 @@ class WorkCloudEventRoundTripTest {
 
         cloudEventBus.fireAsync(requestedEvent);
 
-        WorkItem workItem = null;
-        for (int i = 0; i < 80; i++) {
-            workItem = workItemService.findByCallerRef(ceId).orElse(null);
-            if (workItem != null) break;
-            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
-        }
-        assertThat(workItem).as("WorkItem should be created from CloudEvent").isNotNull();
+        Awaitility.await().pollInSameThread().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                                                                                                   assertThat(workItemService.findByCallerRef(ceId)).isPresent());
+
+        WorkItem workItem = workItemService.findByCallerRef(ceId).orElseThrow();
         assertThat(workItem.callerRef()).isEqualTo(ceId);
         assertThat(workItem.payload()).isEqualTo(payload);
         assertThat(workItem.createdBy()).isEqualTo("cloudevent:" + source);
@@ -105,21 +102,18 @@ class WorkCloudEventRoundTripTest {
         workItemService.start(workItem.id(), "test-actor");
         workItemService.complete(workItem.id(), "test-actor", null, null);
 
-        List<CloudEvent> completedEvents = List.of();
-        for (int i = 0; i < 80; i++) {
-            completedEvents = cloudEventCapture.ofTypeAndSubject(
-                    WorkCloudEventTypes.COMPLETED, workItem.id().toString());
-            if (!completedEvents.isEmpty()) break;
-            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
-        }
-        assertThat(completedEvents).hasSize(1);
-        final CloudEvent completedEvent = completedEvents.get(0);
+        Awaitility.await().pollInSameThread().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                                                                                                   assertThat(cloudEventCapture.ofTypeAndSubject(
+                                                                                                           WorkCloudEventTypes.COMPLETED, workItem.id().toString())).hasSize(1));
+
+        final CloudEvent completedEvent = cloudEventCapture.ofTypeAndSubject(
+                WorkCloudEventTypes.COMPLETED, workItem.id().toString()).get(0);
         assertThat(completedEvent.getId()).isNotNull();
         assertThat(completedEvent.getType()).isEqualTo(WorkCloudEventTypes.COMPLETED);
     }
 
     @Test
-    void idempotency_duplicateCloudEvent_doesNotCreateDuplicateWorkItem() throws InterruptedException {
+    void idempotency_duplicateCloudEvent_doesNotCreateDuplicateWorkItem() {
         final String ceId    = UUID.randomUUID().toString();
         final String source  = "/workflows/duplicate-test";
         final String payload = "{\"test\":\"data\"}";
@@ -136,21 +130,17 @@ class WorkCloudEventRoundTripTest {
 
         cloudEventBus.fireAsync(event);
 
-        for (int i = 0; i < 80; i++) {
-            if (workItemService.findByCallerRef(ceId).isPresent()) break;
-            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
-        }
-        assertThat(workItemService.findByCallerRef(ceId)).isPresent();
+        Awaitility.await().pollInSameThread().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                                                                                                   assertThat(workItemService.findByCallerRef(ceId)).isPresent());
 
         final long countBefore = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
 
         cloudEventBus.fireAsync(event);
 
-        for (int i = 0; i < 40; i++) {
-            try { Thread.sleep(50); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
-        }
-        final long countAfter = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
-        assertThat(countAfter).isEqualTo(countBefore);
+        Awaitility.await().pollInSameThread().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                                                                                                                                assertThat(em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult())
+                                                                                                                                        .isEqualTo(countBefore));
+
         assertThat(workItemService.findByCallerRef(ceId)).isPresent();
     }
 }
