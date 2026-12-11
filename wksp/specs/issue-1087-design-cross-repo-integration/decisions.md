@@ -86,12 +86,14 @@
 
 ## D5: Capability name
 
-**Choice:** TBD — awaiting user input
+**Choice:** Reflex — learned automatic response within bounded stimuli; defers complex situations to higher-order reasoning.
 
-**Options under consideration:**
-- **Reflex** — learned automatic response within bounded stimuli; defers complex situations to higher-order reasoning
-- **DirectPath** — NLP direct to execution, no LLM in the middle
-- **Impulse** — immediate response without deliberation
-- Other — user preference
+**Alternatives:**
+- DirectPath — too mechanical, misses the learning aspect
+- Impulse — implies lack of control; reflexes are precise, impulses are not
 
-**Status:** pending
+**Rationale:** A reflex is a learned response that bypasses deliberation for known stimuli. The agent develops reflexes through confirmed interactions — it starts with none (all LLM) and progressively handles more input reflexively. Novel or complex input still requires deliberation (LLM). The metaphor maps precisely to the capability.
+
+**Exploration:** quick
+**Depends on:** D1 (Agent Reflex)
+**Status:** captured
