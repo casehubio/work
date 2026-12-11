@@ -41,27 +41,23 @@
 **Depends on:** D1 (Agent Reflex)
 **Status:** captured
 
-## D3: Layered integration — three execution tiers
+## D3: Single mechanism — mechanical substitution for the LLM reasoning step
 
-**Choice:** The reflex capability has three layered execution tiers, all built on IntentNormaliser recognition:
-
-1. **Governance reflex** — recognized speech act triggers governance pipeline (obligations, commitments, complex workflows). Integration point: qhorus GovernanceActDetector with IntentNormaliser-backed extraction layer.
-2. **Direct dispatch reflex** — recognized simple command maps directly to MCP tool call. No LLM, no governance pipeline. Intent name → tool, extractedFields → tool parameters.
-3. **ChatModel reflex** — transparent ChatModel wrapper that intercepts user text, tries IntentNormaliser, and for direct dispatch cases synthesizes the tool-call response without hitting the LLM API. Invisible to the agent.
+**Choice:** The reflex is a single mechanism: mechanical substitution for the agent's LLM reasoning step. The agent's full pipeline runs unchanged — governance, routing, execution, everything. The ONLY thing that changes is: where the agent would call the LLM to interpret text, IntentNormaliser answers mechanically instead. The result is equivalent — as if the LLM had answered. The agent then proceeds as normal with that result, whether that means making an MCP call, triggering a governance workflow, or anything else.
 
 **Alternatives:**
-- Single integration point (all reflexes through governance) — forces simple MCP calls through the governance pipeline unnecessarily
-- ChatModel only (all reflexes through ChatModel wrapper) — can't handle complex governance acts that aren't single tool calls
+- Multiple tiers with different execution paths (governance tier, direct dispatch tier, ChatModel tier) — creates false distinctions; the agent's pipeline is the same regardless of how the text was interpreted
+- Governance-only integration — unnecessarily limits the capability to one domain
 
-**Rationale:** Different speech acts have different execution complexity. "Check my balance" is a single MCP call. "I'll handle the quarterly report by Friday" triggers a governance workflow. The recognition engine is the same (IntentNormaliser), but the execution path diverges based on what was recognized. Layering allows each tier to handle its complexity level.
+**Rationale:** The reflex doesn't bypass the agent or its pipeline. It accelerates one step within it: "what does this text mean?" The agent is still the agent — it still runs its full governance, routing, and execution logic. The mechanical resolution is a substitution at the reasoning layer, transparent to everything above and below it. Whether the agent then makes a simple MCP call or kicks off a complex governance workflow is just normal agent execution — not a property of the reflex mechanism.
 
-**Trade-offs:** Three tiers add architectural complexity. However, each tier is independently valuable and deployable. An application can use just the governance reflex, just the direct dispatch, or all three.
+**Trade-offs:** This framing means the integration point is at the LLM call boundary — the ChatModel layer is the natural fit, since that's where the LLM call happens. This constrains the design to work within ChatModel's interface (request/response), which may need adaptation for more complex agent reasoning patterns.
 
 **Sources:**
-- platform-api ConfidenceBand: AUTO_EXECUTE / CONFIRM / ESCALATE
 - platform ChatModel / RoutingChatModel infrastructure
-- Qhorus GovernanceActDetector execution model
-- MCP tool infrastructure in platform mcp/
+- platform-api ConfidenceBand: AUTO_EXECUTE / CONFIRM / ESCALATE
+- Qhorus GovernanceActDetector (agent pipeline that stays unchanged)
+- Agency ChannelAgentDispatcher (agent pipeline that stays unchanged)
 
 **Exploration:** deep-analysis
 **Depends on:** D1 (Agent Reflex), D2 (Unified speech act model)
