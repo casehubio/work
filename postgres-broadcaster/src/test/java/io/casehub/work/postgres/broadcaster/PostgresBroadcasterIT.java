@@ -6,6 +6,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import io.casehub.work.api.WorkItem;
 import jakarta.enterprise.event.Event;
@@ -166,7 +168,7 @@ class PostgresBroadcasterIT {
         }
 
         // Give the channel time to deliver if it was (incorrectly) published
-        Thread.sleep(500);
+        new CountDownLatch(1).await(500, TimeUnit.MILLISECONDS);
         assertThat(received).isEmpty();
     }
 

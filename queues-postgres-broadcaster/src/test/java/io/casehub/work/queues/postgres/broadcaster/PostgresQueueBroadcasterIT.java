@@ -6,6 +6,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
@@ -135,7 +137,7 @@ class PostgresQueueBroadcasterIT {
                 UUID.randomUUID(), markerQueue, "rollback-test", QueueEventType.ADDED, "test-tenant"));
         tx.rollback();
 
-        Thread.sleep(500);
+        new CountDownLatch(1).await(500, TimeUnit.MILLISECONDS);
         assertThat(received).isEmpty();
     }
 
