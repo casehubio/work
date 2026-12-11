@@ -63,7 +63,28 @@
 **Depends on:** D1 (Agent Reflex), D2 (Unified speech act model)
 **Status:** captured
 
-## D4: Capability name
+## D4: Context awareness — trace injection is runtime configuration
+
+**Choice:** When a reflex handles a request mechanically, whether the result is injected into conversation history is a runtime configuration, not a design-time decision. Configurable at two levels: session-level default (traces on or off) and per-request override.
+
+**Alternatives:**
+- Always inject (safe but wastes tokens for fire-and-forget operations)
+- Never inject (cheapest but breaks conversational continuity)
+- Intent metadata declares conversational/stateless — too rigid; the same intent may need traces in one session and not another
+
+**Rationale:** Different use cases have different needs. A conversational Avatar session wants traces for follow-up context. An automated batch pipeline wants fire-and-forget. The same reflex ("check balance") might need a trace in conversation but not in an automated health-check pipeline. This is a session/request concern, not an intent concern.
+
+**Trade-offs:** Adds configuration surface. Misconfigured sessions (traces off when needed) could break conversational continuity. Default should be traces on for safety — opt out explicitly.
+
+**Sources:**
+- Claude Code `!` prefix model — execution happens, LLM sees the output
+- AgentSessionConfig in platform agent-api (existing session configuration surface)
+
+**Exploration:** quick
+**Depends on:** D3 (Single mechanism)
+**Status:** captured
+
+## D5: Capability name
 
 **Choice:** TBD — awaiting user input
 
