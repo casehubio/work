@@ -8,7 +8,7 @@
 
 ## Module Architecture
 
-30 modules across 5 functional areas:
+32 modules across 7 functional areas:
 
 ### Core Domain
 
@@ -52,11 +52,31 @@
 | `progress-rest/` | `casehub-work-progress-rest` | Jandex library | `ProgressResource` (full REST surface: create, state update, complete, fail, reactivate, attach children, tree queries, event history, SSE streaming, step lifecycle: start/complete/skip/fail, step state update), DTOs: `CreateProgressRequest`, `UpdateStateRequest`, `UpdateStepDataRequest`. |
 | `progress-memory/` | `casehub-work-progress-memory` | Test | `InMemoryProgressInstanceStore`, `InMemoryProgressEventStore` — ConcurrentHashMap-backed for test isolation. |
 
+### Additional Extensions
+
+| Module | Artifact | Type | Purpose |
+|--------|----------|------|---------|
+| `annotations/` | `casehub-work-annotations` | Quarkus extension | Annotation-driven human-in-the-loop: `@HumanApproval`, `@RequiresQuorum`, `@Escalate`, `@SkillMatch`. Build-time CDI interceptor generation via Gizmo |
+| `client/` | `casehub-work-client` | Library | Remote WorkItem client for cross-service communication |
+| `graphql/` | `casehub-work-graphql` | Optional | GraphQL resolvers for WorkItem queries and mutations |
+| `desiredstate-adapter/` | `casehub-work-desiredstate-adapter` | Bridge | Work ↔ casehub-desiredstate bridge: human node handling in reconciliation loops |
+| `federation/` | `casehub-work-federation` | Optional | Distributed WorkItem coordination across cluster nodes |
+| `work-support-core/` | `casehub-work-support-core` | Library | Framework-neutral support utilities (shared by Quarkus + Spring modules) |
+
+### Spring Boot Modules
+
+| Module | Artifact | Type | Purpose |
+|--------|----------|------|---------|
+| `persistence-mongodb-core/` | `casehub-work-persistence-mongodb-core` | Library | Framework-neutral MongoDB persistence entities and mappers |
+| `persistence-spring-mongodb/` | `casehub-work-persistence-spring-mongodb` | Spring | Spring Data MongoDB WorkItem repository implementations |
+| `spring-integration-test/` | `casehub-work-spring-integration-test` | Test | Spring Boot composition gate — verifies all Spring modules compose into a valid `ApplicationContext` |
+
 ### Testing and Examples
 
 | Module | Artifact | Type | Purpose |
 |--------|----------|------|---------|
 | `persistence-memory/` | `casehub-work-persistence-memory` | Test | In-memory stores for all runtime repository interfaces, `@Alternative @Priority(100)`. ConcurrentHashMap-backed (thread-safe). |
+| `test-support/` | `casehub-work-test-support` | Test | Shared test fixtures, builders, and assertion helpers for work module tests |
 | `examples/` | — | Runnable | Demo scenarios for standalone WorkItem usage. |
 | `queues-examples/` | — | Runnable | Queue pattern demos. |
 | `flow-examples/` | — | Runnable | `WorkItemsFlow` DSL workflow demos. |
