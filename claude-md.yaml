@@ -72,13 +72,24 @@ documentation_index:
 - topic: Flyway version ranges
   document: docs/FLYWAY.md
   section: —
+- topic: Configuration
+  document: docs/guides/consumer-guide.md
+  section: §Configuration
+- topic: Delegation
+  document: docs/guides/consumer-guide.md
+  section: §Delegation
+- topic: Progress model
+  document: docs/guides/consumer-guide.md
+  section: §Progress Model
+- topic: Lifecycle events
+  document: docs/guides/consumer-guide.md
+  section: §Lifecycle Events
 build:
   commands:
   - 'mvn clean install                        # build all modules'
   - 'mvn test -Dtest=ClassName -pl runtime    # test specific module'
   - 'mvn verify -pl integration-tests         # integration tests'
   notes:
-  - '**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`.'
   - '**Use `mvn` not `./mvnw`** — wrapper not configured.'
   - '**Always scope with `-pl <module>`.** Full build has 20+ modules and will time out in AI context. Use `scripts/` helper
     scripts for hard timeouts.'

@@ -98,6 +98,10 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Module constraints | `docs/MODULES.md` | — |
 | Gotchas reference | `docs/GOTCHAS.md` | — |
 | Flyway version ranges | `docs/FLYWAY.md` | — |
+| Configuration | `docs/guides/consumer-guide.md` | §Configuration |
+| Delegation | `docs/guides/consumer-guide.md` | §Delegation |
+| Progress model | `docs/guides/consumer-guide.md` | §Progress Model |
+| Lifecycle events | `docs/guides/consumer-guide.md` | §Lifecycle Events |
 
 ---
 
@@ -108,8 +112,6 @@ mvn clean install                        # build all modules
 mvn test -Dtest=ClassName -pl runtime    # test specific module
 mvn verify -pl integration-tests         # integration tests
 ```
-
-**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`.
 
 **Use `mvn` not `./mvnw`** — wrapper not configured.
 
