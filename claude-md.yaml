@@ -1,0 +1,94 @@
+name: casehub-work
+stack: Java 21 (on Java 26 JVM), Quarkus 3.39.3
+github: casehubio/work
+work_tracking: true
+routing:
+- artifact: adr
+  destination: project
+  notes: '`docs/adr/` — promoted at epic close'
+- artifact: specs
+  destination: project
+  notes: '`docs/specs/` — promoted at epic close'
+- artifact: blog
+  destination: project
+  notes: '`docs/blog/` — promoted at work end'
+- artifact: plans
+  destination: workspace
+  notes: stay permanently
+- artifact: design
+  destination: workspace
+  notes: epic journal stays permanently
+- artifact: snapshots
+  destination: workspace
+  notes: stay permanently
+- artifact: handover
+  destination: workspace
+documentation_index:
+- topic: Module architecture (32 modules)
+  document: docs/guides/contributor-guide.md
+  section: §Module Architecture
+- topic: Core/runtime split
+  document: docs/guides/contributor-guide.md
+  section: §Core/Runtime Split
+- topic: Engine adapter internals
+  document: docs/guides/contributor-guide.md
+  section: §Engine Adapter Internals
+- topic: Repository architecture
+  document: docs/guides/contributor-guide.md
+  section: §Runtime Repository Architecture
+- topic: Event broadcasting
+  document: docs/guides/contributor-guide.md
+  section: §Event Broadcasting Architecture
+- topic: Multi-instance coordination
+  document: docs/guides/contributor-guide.md
+  section: §Multi-Instance Coordination
+- topic: Dependencies
+  document: docs/guides/contributor-guide.md
+  section: §Dependencies
+- topic: WorkItem lifecycle & fields
+  document: docs/guides/consumer-guide.md
+  section: §WorkItem Lifecycle
+- topic: SPIs to implement
+  document: docs/guides/consumer-guide.md
+  section: §SPIs to Implement
+- topic: REST API
+  document: docs/guides/consumer-guide.md
+  section: §REST API
+- topic: Flyway conventions
+  document: docs/guides/consumer-guide.md
+  section: §Flyway Conventions
+- topic: Spring Boot integration
+  document: docs/guides/consumer-guide.md
+  section: §Spring Boot — MongoDB Persistence
+- topic: Architecture record
+  document: ARC42STORIES.MD
+  section: §5 Building Block View, §9 Journeys
+- topic: Module constraints
+  document: docs/MODULES.md
+  section: —
+- topic: Gotchas reference
+  document: docs/GOTCHAS.md
+  section: —
+- topic: Flyway version ranges
+  document: docs/FLYWAY.md
+  section: —
+build:
+  commands:
+  - 'mvn clean install                        # build all modules'
+  - 'mvn test -Dtest=ClassName -pl runtime    # test specific module'
+  - 'mvn verify -pl integration-tests         # integration tests'
+  notes:
+  - '**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`.'
+  - '**Use `mvn` not `./mvnw`** — wrapper not configured.'
+  - '**Always scope with `-pl <module>`.** Full build has 20+ modules and will time out in AI context. Use `scripts/` helper
+    scripts for hard timeouts.'
+critical_gotchas:
+- '**Read `docs/GOTCHAS.md` before writing Java code.** Categorised gotchas for extension build, Hibernate/JPA, CDI/transactions,
+  testing, domain behaviour, and cross-repo issues.'
+- '**WorkItem, not Task.** Deliberately named to avoid collision with CNCF Serverless Workflow `Task` and CaseHub engine `Task`.'
+- '**`callerRef` format matters.** Engine adapter: `case:{caseId}/pi:{planItemId}` or `case:{caseId}/gate:{gateId}`. Qhorus
+  bridge: `qhorus:{channelId}/{messageId}/{correlationId}`.'
+- '**`candidateScores` and `experiences` are opaque JSON.** Work repo treats them as TEXT columns — no engine type dependencies
+  in work-api or work-runtime.'
+repo_key: work
+project_type: java
