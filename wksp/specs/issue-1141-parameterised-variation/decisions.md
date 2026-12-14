@@ -34,3 +34,41 @@
 **Sources:** `PatternElement.java`, `SlotType.java`, `Variation.java`, `VariationCorpus.java` (zero-dep constraint)
 **Exploration:** deep-analysis
 **Status:** captured
+
+## D4: Lookup order — literal first, template fallback
+
+**Choice:** Exact literal match (O(1) hash lookup) runs first. Only if no literal matches does template matching (token-by-token with SlotType validation) run. The VariationCorpus method exposes a single `lookupWithTemplates(String input)` that internally does both passes and returns whichever matched.
+**Alternatives:**
+- Template first, literal fallback — templates are more general, but makes literal registration pointless since the template already matches. Wastes computation on the more expensive path when a cheap exact match exists.
+- Unified scoring — run both and pick highest-scoring. Doubles work for every lookup and complicates the confidence model with no practical benefit (a literal match is definitionally correct).
+**Rationale:** Consistent with the existing cascade in TemplateBackedIntentNormaliser. Literal match is a certainty (the exact string was confirmed before); template match is an inference (structurally equivalent but not identical). Certainty should take precedence.
+**Trade-offs:** A template that covers a broader pattern won't suppress an exact literal match. This is correct — the literal was confirmed and is the stronger signal.
+**Depends on:** D2 (VariationCorpus storage), D3 (PatternElement representation)
+**Sources:** `TemplateBackedIntentNormaliser.resolve()` cascade pattern
+**Exploration:** quick
+**Status:** captured
+
+## D5: Collision detection — structural comparison of pattern shapes
+
+**Choice:** Detect template-on-template collisions by comparing structural shapes: same fixed-word skeleton with compatible slot positions = collision. No synthetic test input generation needed. For template-vs-literal collisions, run the literal through the template matcher — if it matches a different intent's template, that's a collision.
+**Alternatives:**
+- Extend existing CollisionDetector with synthetic values — reuses the mechanism but requires generating realistic test values per SlotType. Synthetic values may not cover edge cases; e.g. a MONEY value "£100" might not trigger the same matching path as "one hundred pounds".
+- Both structural + CollisionDetector — structural catches obvious overlaps, CollisionDetector catches subtle ones. But if structural comparison is correct, the second pass is redundant computation.
+**Rationale:** Two templates collide when their fixed-word skeletons are identical (or one subsumes the other) and their slot positions are compatible. This is a property of the pattern structure, not of any particular input. Structural comparison is deterministic, complete, and doesn't depend on the quality of synthetic test values.
+**Trade-offs:** Structural comparison may be slightly over-conservative — two templates with identical skeletons but incompatible slot types (MONEY vs DATE) can't actually collide in practice. But false-positive collisions (rejecting a registration that wouldn't actually conflict) are safer than false negatives.
+**Depends on:** D3 (PatternElement representation gives us SlotType for structure comparison)
+**Sources:** `CollisionDetector.java`, `IntentStructure.java`
+**Exploration:** quick
+**Status:** captured
+
+## D6: Over-generalisation guard — minimum 2 fixed words
+
+**Choice:** A parameterised variation template must contain at least 2 fixed (non-slot) words to be registered. Templates with fewer fixed words (e.g. "{amount}" or "Transfer {amount}") are rejected and the confirmation falls back to literal variation registration.
+**Alternatives:**
+- Min ratio of fixed to total tokens (e.g. 40%) — more nuanced but harder to reason about and tune. A template with 10 tokens where 4 are fixed (40%) might be fine, but a template with 3 tokens where 1 is fixed (33%) might not.
+- No minimum, rely on collision detection — works for multi-intent namespaces but fails for unique intents where a too-broad template has nothing to collide with. Would silently over-match.
+**Rationale:** 2 fixed words ensures the template captures meaningful structural context — enough to distinguish it from unrelated utterances. "Transfer {amount} from {source} to {target}" has 3 fixed words (transfer, from, to) and is clearly specific. "Transfer {amount}" has 1 and could match "Transfer denied" or "Transfer pending".
+**Trade-offs:** Some legitimate short templates may be rejected (e.g. "pay {amount}" — 1 fixed word). These fall back to literal registration, which is correct but less general. Acceptable tradeoff for safety.
+**Sources:** Issue #1141 acceptance criteria: "Templates don't over-generalise"
+**Exploration:** quick
+**Status:** captured
