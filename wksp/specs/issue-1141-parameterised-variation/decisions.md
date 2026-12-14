@@ -72,3 +72,16 @@
 **Sources:** Issue #1141 acceptance criteria: "Templates don't over-generalise"
 **Exploration:** quick
 **Status:** captured
+
+## D7: Registration strategy — both literal and template
+
+**Choice:** When confirming a resolved intent with non-empty extractedFields and a valid template (passes D6 guard), register BOTH the literal surface form (existing behaviour) AND the parameterised template. When extractedFields is empty or the template fails the D6 guard, fall back to literal-only (existing behaviour).
+**Alternatives:**
+- Template only — the template subsumes the literal (it would match the original text). Cleaner corpus but loses the O(1) hash lookup for a known-good input, replacing it with token-by-token matching on every re-encounter.
+- Template only with literal dedup — register the template, skip future literal confirmations that match an existing template. Reduces corpus size but adds lookup complexity on the write path and no measurable benefit.
+**Rationale:** The literal is free insurance — O(1) certainty for an exact re-encounter. The template generalises to new parameter values. D4 (literal-first lookup order) ensures they compose correctly: exact re-encounters hit the literal; novel parameter values fall through to the template. No conflict, no redundancy.
+**Trade-offs:** Slight corpus size increase (one literal + one template per confirmation vs just one entry). Negligible memory cost.
+**Depends on:** D4 (lookup order ensures literal takes precedence), D6 (guard determines whether template is registered)
+**Sources:** `TemplateBackedIntentFeedback.confirm()`
+**Exploration:** quick
+**Status:** captured
