@@ -85,3 +85,16 @@
 **Sources:** `TemplateBackedIntentFeedback.confirm()`
 **Exploration:** quick
 **Status:** captured
+
+## D8: SlotType resolution — from TemplateSchema at registration time
+
+**Choice:** When creating a parameterised template from extractedFields, resolve each field's SlotType by looking up the intent's `TemplateSchema.variables()` (which carries `VariableConstraint` per variable name). The registration API in platform-api carries `Map<String, String> fieldTypes` alongside the template pattern string, where values are SlotType names. The implementation maps these to `PatternElement.Slot(name, SlotType.valueOf(type))`.
+**Alternatives:**
+- Carry SlotType in the API signature — violates platform-api zero-dep (SlotType is in rule-language-api).
+- Infer types at match time from token shape — fragile (is "current" a NAME or TEXT?) and loses the design-time type information.
+**Rationale:** The TemplateSchema already declares variable types. At confirmation time, the confirmer (TemplateBackedIntentFeedback) has access to `UnifiedTemplateRegistry.schema()`. Resolving types at registration time and passing them as strings preserves the zero-dep boundary while giving the implementation full type information for matching.
+**Trade-offs:** Registration depends on TemplateSchema being available. If the schema is missing (edge case — the intent was resolved by a path that doesn't have a schema), the template cannot carry types and falls back to literal-only.
+**Depends on:** D3 (PatternElement internally), D1 (extractedFields as the source)
+**Sources:** `TemplateSchema.variables()`, `VariableConstraint`, `SlotType`, platform-api zero-dep constraint
+**Exploration:** quick (surfaced by decision review)
+**Status:** captured
