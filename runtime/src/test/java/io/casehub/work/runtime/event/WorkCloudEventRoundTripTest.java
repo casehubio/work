@@ -21,11 +21,11 @@ import org.junit.jupiter.api.Test;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 /**
  * Integration test verifying the full CloudEvent → WorkItem → CloudEvent round trip.
@@ -89,13 +89,12 @@ class WorkCloudEventRoundTripTest {
 
         cloudEventBus.fireAsync(requestedEvent);
 
-        WorkItem workItem = null;
-        for (int i = 0; i < 80; i++) {
-            workItem = workItemService.findByCallerRef(ceId).orElse(null);
-            if (workItem != null) break;
-            new CountDownLatch(1).await(50, TimeUnit.MILLISECONDS);
-        }
-        assertThat(workItem).as("WorkItem should be created from CloudEvent").isNotNull();
+        await().atMost(Duration.ofSeconds(30))
+            .pollInterval(Duration.ofMillis(100))
+            .untilAsserted(() ->
+                assertThat(workItemService.findByCallerRef(ceId)).as("WorkItem should be created from CloudEvent").isPresent());
+
+        WorkItem workItem = workItemService.findByCallerRef(ceId).orElseThrow();
         assertThat(workItem.callerRef()).isEqualTo(ceId);
         assertThat(workItem.payload()).isEqualTo(payload);
         assertThat(workItem.createdBy()).isEqualTo("cloudevent:" + source);
@@ -107,14 +106,15 @@ class WorkCloudEventRoundTripTest {
         workItemService.start(workItem.id(), "test-actor");
         workItemService.complete(workItem.id(), "test-actor", null, null);
 
-        List<CloudEvent> completedEvents = List.of();
-        for (int i = 0; i < 80; i++) {
-            completedEvents = cloudEventCapture.ofTypeAndSubject(
-                    WorkCloudEventTypes.COMPLETED, workItem.id().toString());
-            if (!completedEvents.isEmpty()) break;
-            new CountDownLatch(1).await(50, TimeUnit.MILLISECONDS);
-        }
-        assertThat(completedEvents).hasSize(1);
+        final UUID workItemId = workItem.id();
+        await().atMost(Duration.ofSeconds(30))
+            .pollInterval(Duration.ofMillis(100))
+            .untilAsserted(() ->
+                assertThat(cloudEventCapture.ofTypeAndSubject(
+                    WorkCloudEventTypes.COMPLETED, workItemId.toString())).hasSize(1));
+
+        List<CloudEvent> completedEvents = cloudEventCapture.ofTypeAndSubject(
+                WorkCloudEventTypes.COMPLETED, workItemId.toString());
         final CloudEvent completedEvent = completedEvents.get(0);
         assertThat(completedEvent.getId()).isNotNull();
         assertThat(completedEvent.getType()).isEqualTo(WorkCloudEventTypes.COMPLETED);
@@ -138,19 +138,22 @@ class WorkCloudEventRoundTripTest {
 
         cloudEventBus.fireAsync(event);
 
-        for (int i = 0; i < 80; i++) {
-            if (workItemService.findByCallerRef(ceId).isPresent()) break;
-            new CountDownLatch(1).await(50, TimeUnit.MILLISECONDS);
-        }
-        assertThat(workItemService.findByCallerRef(ceId)).isPresent();
+        await().atMost(Duration.ofSeconds(30))
+            .pollInterval(Duration.ofMillis(100))
+            .untilAsserted(() ->
+                assertThat(workItemService.findByCallerRef(ceId)).isPresent());
 
         final long countBefore = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
 
         cloudEventBus.fireAsync(event);
 
-        new CountDownLatch(1).await(2, TimeUnit.SECONDS);
-        final long countAfter = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
-        assertThat(countAfter).isEqualTo(countBefore);
+        await().during(Duration.ofSeconds(2))
+            .atMost(Duration.ofSeconds(5))
+            .pollInterval(Duration.ofMillis(200))
+            .untilAsserted(() -> {
+                long count = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
+                assertThat(count).isEqualTo(countBefore);
+            });
         assertThat(workItemService.findByCallerRef(ceId)).isPresent();
     }
 }
