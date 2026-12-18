@@ -143,17 +143,13 @@ class WorkCloudEventRoundTripTest {
             .untilAsserted(() ->
                 assertThat(workItemService.findByCallerRef(ceId)).isPresent());
 
-        final long countBefore = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
-
         cloudEventBus.fireAsync(event);
 
         await().during(Duration.ofSeconds(2))
             .atMost(Duration.ofSeconds(5))
             .pollInterval(Duration.ofMillis(200))
-            .untilAsserted(() -> {
-                long count = em.createQuery("SELECT COUNT(w) FROM WorkItemEntity w", Long.class).getSingleResult();
-                assertThat(count).isEqualTo(countBefore);
-            });
+            .untilAsserted(() ->
+                assertThat(workItemStore.findAll("default")).as("duplicate should not create a second item").hasSize(1));
         assertThat(workItemService.findByCallerRef(ceId)).isPresent();
     }
 }
