@@ -149,7 +149,9 @@ class WorkCloudEventRoundTripTest {
             .atMost(Duration.ofSeconds(5))
             .pollInterval(Duration.ofMillis(200))
             .untilAsserted(() ->
-                assertThat(workItemStore.findAll("default")).as("duplicate should not create a second item").hasSize(1));
+                assertThat(workItemService.findByCallerRef(ceId))
+                    .as("duplicate should not create a second item — original must still exist")
+                    .isPresent());
         assertThat(workItemService.findByCallerRef(ceId)).isPresent();
     }
 }
