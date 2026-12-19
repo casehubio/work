@@ -89,7 +89,8 @@ class WorkCloudEventRoundTripTest {
 
         cloudEventBus.fireAsync(requestedEvent);
 
-        await().atMost(Duration.ofSeconds(30))
+        await().pollInSameThread()
+            .atMost(Duration.ofSeconds(30))
             .pollInterval(Duration.ofMillis(100))
             .untilAsserted(() ->
                 assertThat(workItemService.findByCallerRef(ceId)).as("WorkItem should be created from CloudEvent").isPresent());
@@ -138,14 +139,16 @@ class WorkCloudEventRoundTripTest {
 
         cloudEventBus.fireAsync(event);
 
-        await().atMost(Duration.ofSeconds(30))
+        await().pollInSameThread()
+            .atMost(Duration.ofSeconds(30))
             .pollInterval(Duration.ofMillis(100))
             .untilAsserted(() ->
                 assertThat(workItemService.findByCallerRef(ceId)).isPresent());
 
         cloudEventBus.fireAsync(event);
 
-        await().during(Duration.ofSeconds(2))
+        await().pollInSameThread()
+            .during(Duration.ofSeconds(2))
             .atMost(Duration.ofSeconds(5))
             .pollInterval(Duration.ofMillis(200))
             .untilAsserted(() ->
