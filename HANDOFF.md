@@ -47,8 +47,9 @@ These add `if: github.repository_owner == 'casehubio'` to `generate-api-docs.yml
 | Repo | Issue | What | Filed from |
 |------|-------|------|------------|
 | casehub-mosaic | #363 | Add named slots + event contracts to 5 contributor-facing components | devtown#302 brainstorm |
+| platform | #1221 | Add SubscriptionApi REST surface over existing SubscriptionStore | devtown#302 brainstorm |
 
-devtown#302 (Contributor Visibility) depends on mosaic#363 for the extension point pattern. The mosaic issue covers: contributor-workbench, notification-inbox, channel-activity, narrative-timeline, similarity-panel — each getting named slots and typed CustomEvents so devtown can inject domain-specific content without wrapping.
+devtown#302 (Contributor Visibility) depends on mosaic#363 for the extension point pattern and platform#1221 for the subscription query API. The mosaic issue covers: contributor-workbench, notification-inbox, channel-activity, narrative-timeline, similarity-panel — each getting named slots and typed CustomEvents. The platform issue is a thin REST layer over the existing SubscriptionStore.
 
 ## What's Next
 
