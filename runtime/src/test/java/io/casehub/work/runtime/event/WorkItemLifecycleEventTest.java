@@ -142,8 +142,8 @@ class WorkItemLifecycleEventTest {
                 .build();
         WorkItemLifecycleEvent e = WorkItemLifecycleEvent.of("CREATED", wi, "alice", null);
 
-        assertThat(e).isInstanceOf(io.casehub.qhorus.api.subscription.SubscribableEvent.class);
-        io.casehub.qhorus.api.subscription.SubscribableEvent se = e;
+        assertThat(e).isInstanceOf(io.casehub.platform.api.subscription.SubscribableEvent.class);
+        io.casehub.platform.api.subscription.SubscribableEvent se = e;
         assertThat(se.type()).isEqualTo("io.casehub.work.workitem.created");
         assertThat(se.tenancyId()).isEqualTo("test-tenant");
     }
