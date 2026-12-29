@@ -2,9 +2,9 @@ package io.casehub.work.runtime.event;
 
 import io.casehub.platform.api.datasource.DataSource;
 import io.casehub.platform.api.datasource.DataSourceRegistry;
-import io.casehub.platform.api.subscription.EventFieldDescriptor;
-import io.casehub.platform.api.subscription.EventTypeDescriptor;
-import io.casehub.platform.api.subscription.EventTypeRegistry;
+import io.casehub.qhorus.api.subscription.EventFieldDescriptor;
+import io.casehub.qhorus.api.subscription.EventTypeDescriptor;
+import io.casehub.qhorus.api.subscription.EventTypeRegistry;
 import io.casehub.work.api.WorkCloudEventTypes;
 import io.casehub.work.api.WorkEventType;
 import io.casehub.work.api.WorkItemLifecycleEvent;
@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import static io.casehub.platform.api.identity.TenancyConstants.PLATFORM_TENANT_ID;
-import static io.casehub.platform.api.subscription.SubscriptionConstants.NOTIFICATION_DATASOURCE_PATH;
+import static io.casehub.qhorus.api.subscription.SubscriptionConstants.NOTIFICATION_DATASOURCE_PATH;
 
 @ApplicationScoped
 public class WorkItemSubscriptionBridge {

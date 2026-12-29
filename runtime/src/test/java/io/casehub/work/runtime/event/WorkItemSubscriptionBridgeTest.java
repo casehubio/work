@@ -14,7 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static io.casehub.platform.api.identity.TenancyConstants.PLATFORM_TENANT_ID;
-import static io.casehub.platform.api.subscription.SubscriptionConstants.NOTIFICATION_DATASOURCE_PATH;
+import static io.casehub.qhorus.api.subscription.SubscriptionConstants.NOTIFICATION_DATASOURCE_PATH;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -70,7 +70,7 @@ class WorkItemSubscriptionBridgeTest {
 
     @Test
     void emittedEventTypes_includesCompensationTypes() {
-        var eventRegistry = mock(io.casehub.platform.api.subscription.EventTypeRegistry.class);
+        var eventRegistry = mock(io.casehub.qhorus.api.subscription.EventTypeRegistry.class);
         var bridge        = new WorkItemSubscriptionBridge();
         setField(bridge, "dataSourceRegistryInstance", unsatisfiedInstance());
         setField(bridge, "eventTypeRegistryInstance", satisfiedInstance(eventRegistry));
@@ -78,10 +78,10 @@ class WorkItemSubscriptionBridgeTest {
         bridge.onStartup(mock(io.quarkus.runtime.StartupEvent.class));
 
         var captor = org.mockito.ArgumentCaptor.forClass(
-                io.casehub.platform.api.subscription.EventTypeDescriptor.class);
+                io.casehub.qhorus.api.subscription.EventTypeDescriptor.class);
         verify(eventRegistry, atLeastOnce()).register(captor.capture());
         var registeredTypes = captor.getAllValues().stream()
-                                    .map(io.casehub.platform.api.subscription.EventTypeDescriptor::eventType)
+                                    .map(io.casehub.qhorus.api.subscription.EventTypeDescriptor::eventType)
                                     .toList();
         assertThat(registeredTypes).contains(
                 "io.casehub.work.workitem.compensation_started",
